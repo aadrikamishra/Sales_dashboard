@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ApexSales - Enterprise Real-Time Analytics Dashboard</title>
+
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="trending-up"></i>
+        </div>
+        <div class="brand-text">
+          <h2>ApexSales</h2>
+          <span class="badge live-badge"><span class="pulse-dot"></span> Supabase Connected</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a href="#overview-section" class="nav-item active" data-tab="overview">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Executive Overview</span>
+        </a>
+        <a href="#analytics-section" class="nav-item" data-tab="analytics">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Sales Analytics</span>
+        </a>
+        <a href="#reps-section" class="nav-item" data-tab="reps">
+          <i data-lucide="users"></i>
+          <span>Rep Leaderboard</span>
+        </a>
+        <a href="#products-section" class="nav-item" data-tab="products">
+          <i data-lucide="package"></i>
+          <span>Product Performance</span>
+        </a>
+        <a href="#orders-section" class="nav-item" data-tab="orders">
+          <i data-lucide="shopping-cart"></i>
+          <span>Orders Explorer</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="db-status-card">
+          <div class="status-header">
+            <i data-lucide="database"></i>
+            <span>Supabase DB</span>
+          </div>
+          <div class="status-details">
+            <div class="status-row">
+              <span class="lbl">Ref:</span>
+              <span class="val">bfusywzxtb...</span>
+            </div>
+            <div class="status-row">
+              <span class="lbl">Records:</span>
+              <span class="val" id="db-total-records">Loading...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Navigation Header -->
+      <header class="top-header">
+        <div class="header-title">
+          <h1 id="page-title">Executive Sales Overview</h1>
+          <p id="page-subtitle">Real-time revenue monitoring, custom date filtering, and sales team analytics</p>
+        </div>
+
+        <div class="header-actions">
+          <!-- Quick Action Buttons -->
+          <button class="btn btn-secondary" id="btn-refresh" title="Sync live data from Supabase">
+            <i data-lucide="refresh-cw"></i>
+            <span>Sync Live</span>
+          </button>
+          <button class="btn btn-secondary" id="btn-export-csv">
+            <i data-lucide="download"></i>
+            <span>Export CSV</span>
+          </button>
+          <button class="btn btn-primary" id="btn-new-order">
+            <i data-lucide="plus"></i>
+            <span>New Transaction</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Advanced Date Selection Bar -->
+      <section class="date-selection-bar glass-card">
+        <div class="date-selector-header">
+          <div class="date-selector-title">
+            <i data-lucide="calendar"></i>
+            <span>Filter Sales by Preferred Date / Range</span>
+          </div>
+          <div class="date-presets">
+            <button class="preset-btn active" data-preset="all">All Time</button>
+            <button class="preset-btn" data-preset="2026-05">May 2026</button>
+            <button class="preset-btn" data-preset="2026-04">Apr 2026</button>
+            <button class="preset-btn" data-preset="2026-03">Mar 2026</button>
+            <button class="preset-btn" data-preset="2026-02">Feb 2026</button>
+            <button class="preset-btn" data-preset="2026-01">Jan 2026</button>
+          </div>
+        </div>
+
+        <div class="date-inputs-row">
+          <div class="date-input-group">
+            <label for="start-date-input">Start Date / Specific Date:</label>
+            <input type="date" id="start-date-input" class="date-picker-input" min="2026-01-01" max="2026-12-31">
+          </div>
+
+          <div class="date-input-group">
+            <label for="end-date-input">End Date (Optional Range):</label>
+            <input type="date" id="end-date-input" class="date-picker-input" min="2026-01-01" max="2026-12-31">
+          </div>
+
+          <div class="date-button-group">
+            <button class="btn btn-primary" id="btn-apply-date-filter">
+              <i data-lucide="filter"></i>
+              <span>Apply Preferred Date</span>
+            </button>
+            <button class="btn btn-secondary" id="btn-reset-date-filter">
+              <i data-lucide="rotate-ccw"></i>
+              <span>Reset Date</span>
+            </button>
+          </div>
+
+          <div class="active-date-badge" id="active-date-display">
+            Showing All Sales (2026-01-01 to 2026-05-31)
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Summary Cards Grid -->
+      <section class="kpi-grid" id="overview-section">
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-cyan">
+            <i data-lucide="dollar-sign"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Gross Revenue</span>
+            <h3 class="kpi-value" id="kpi-gross-revenue">$0.00</h3>
+            <div class="kpi-trend trend-up">
+              <i data-lucide="trending-up"></i>
+              <span id="kpi-gross-trend">Filtered Period Revenue</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-emerald">
+            <i data-lucide="wallet"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Net Revenue</span>
+            <h3 class="kpi-value" id="kpi-net-revenue">$0.00</h3>
+            <div class="kpi-trend trend-neutral">
+              <i data-lucide="percent"></i>
+              <span id="kpi-discount-rate">0.00% Discount Rate</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-purple">
+            <i data-lucide="shopping-bag"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Total Orders</span>
+            <h3 class="kpi-value" id="kpi-total-orders">0</h3>
+            <div class="kpi-trend trend-up">
+              <i data-lucide="arrow-up-right"></i>
+              <span id="kpi-orders-trend">Transactions Count</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-amber">
+            <i data-lucide="bar-chart"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Avg Order Value (AOV)</span>
+            <h3 class="kpi-value" id="kpi-aov">$0.00</h3>
+            <div class="kpi-trend trend-up">
+              <i data-lucide="shield-check"></i>
+              <span>High Value SIM Bundles</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-rose">
+            <i data-lucide="tag"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Total Discounts</span>
+            <h3 class="kpi-value" id="kpi-discounts">$0.00</h3>
+            <div class="kpi-trend trend-down">
+              <i data-lucide="award"></i>
+              <span>Promotional Savings</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card glass-card">
+          <div class="kpi-icon icon-blue">
+            <i data-lucide="user-check"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Top Sales Performer</span>
+            <h3 class="kpi-value" id="kpi-top-rep">Faizan</h3>
+            <div class="kpi-trend trend-up">
+              <i data-lucide="trophy"></i>
+              <span id="kpi-top-rep-val">$0.00 Revenue</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section Grid -->
+      <section class="charts-grid" id="analytics-section">
+        <!-- Main Revenue Chart (Span 2) -->
+        <div class="chart-card glass-card span-2" id="revenue-chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Revenue Growth & Volume Trend</h3>
+              <p class="chart-sub">Financial growth timeline for selected date range</p>
+            </div>
+            <div class="chart-actions">
+              <button class="btn-sm active" id="btn-chart-monthly">Monthly</button>
+              <button class="btn-sm" id="btn-chart-daily">Daily Timeline</button>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="revenueTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Product Category Breakdown -->
+        <div class="chart-card glass-card" id="products-section">
+          <div class="chart-header">
+            <div>
+              <h3>Product Category Distribution</h3>
+              <p class="chart-sub">eSIM vs. Plastic SIM vs. Global Packages</p>
+            </div>
+          </div>
+          <div class="chart-wrapper donut-wrapper">
+            <canvas id="productTypeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Top Destination Markets -->
+        <div class="chart-card glass-card" id="destinations-section">
+          <div class="chart-header">
+            <div>
+              <h3>Top Regional Markets</h3>
+              <p class="chart-sub">Revenue generated by coverage destination</p>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="destinationsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Sales Team Performance -->
+        <div class="chart-card glass-card span-2" id="reps-section">
+          <div class="chart-header">
+            <div>
+              <h3>Sales Team Revenue & Order Volume</h3>
+              <p class="chart-sub">Individual sales representative performance rankings</p>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="repLeaderboardChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Orders Explorer Data Table Section -->
+      <section class="table-section glass-card" id="orders-section">
+        <div class="table-header">
+          <div>
+            <h3>Recent Orders Explorer</h3>
+            <p class="table-sub">Live transactions matching your preferred date selection</p>
+          </div>
+
+          <div class="table-controls">
+            <!-- Search Input -->
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="table-search-input" placeholder="Search order #, customer, product, rep...">
+            </div>
+
+            <!-- Category Filter -->
+            <select id="filter-category" class="custom-select-sm">
+              <option value="all">All Categories</option>
+              <option value="eSIM">eSIM</option>
+              <option value="Plastic SIM">Plastic SIM</option>
+              <option value="Other">Multi-Region / Other</option>
+            </select>
+
+            <!-- Sales Rep Filter -->
+            <select id="filter-rep" class="custom-select-sm">
+              <option value="all">All Sales Reps</option>
+            </select>
+
+            <!-- Destination Filter -->
+            <select id="filter-dest" class="custom-select-sm">
+              <option value="all">All Destinations</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-sort="order_no" class="sortable">Order # <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="order_date_time" class="sortable">Date <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="user_name" class="sortable">Customer <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="product_name" class="sortable">Product Description <i data-lucide="chevrons-up-down"></i></th>
+                <th>Type</th>
+                <th data-sort="rep_name" class="sortable">Sales Rep <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="amount" class="sortable text-right">Gross <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="discount_amount" class="sortable text-right">Discount <i data-lucide="chevrons-up-down"></i></th>
+                <th data-sort="net_amount" class="sortable text-right">Net Total <i data-lucide="chevrons-up-down"></i></th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div class="pagination-info">
+            Showing <span id="page-start">1</span> to <span id="page-end">10</span> of <span id="total-rows">0</span> transactions
+          </div>
+          <div class="pagination-controls">
+            <select id="rows-per-page" class="custom-select-sm">
+              <option value="10">10 per page</option>
+              <option value="25" selected>25 per page</option>
+              <option value="50">50 per page</option>
+              <option value="100">100 per page</option>
+            </select>
+            <button class="btn-icon" id="prev-page" disabled><i data-lucide="chevron-left"></i></button>
+            <span class="page-num" id="current-page-display">Page 1</span>
+            <button class="btn-icon" id="next-page"><i data-lucide="chevron-right"></i></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Order Details Modal -->
+  <div class="modal-backdrop" id="modal-order-details">
+    <div class="modal-container glass-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i data-lucide="file-text"></i>
+          <h3 id="modal-order-id">Order Details</h3>
+        </div>
+        <button class="modal-close" id="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-order-body">
+        <!-- Dynamically rendered order detail contents -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="modal-print-btn"><i data-lucide="printer"></i> Print Invoice</button>
+        <button class="btn btn-primary" id="modal-dismiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Transaction Simulation Modal -->
+  <div class="modal-backdrop" id="modal-new-transaction">
+    <div class="modal-container glass-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i data-lucide="plus-circle"></i>
+          <h3>Create Sales Transaction</h3>
+        </div>
+        <button class="modal-close" id="modal-new-close-btn">&times;</button>
+      </div>
+      <form id="new-order-form">
+        <div class="modal-body form-grid">
+          <div class="form-group">
+            <label>Customer Name</label>
+            <select id="form-user-id" class="custom-select-full" required>
+              <option value="">Select Customer...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Sales Representative</label>
+            <select id="form-rep-id" class="custom-select-full" required>
+              <option value="">Select Sales Rep...</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label>Product SIM Package</label>
+            <select id="form-product-id" class="custom-select-full" required>
+              <option value="">Select Product...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Sale Price ($)</label>
+            <input type="number" step="0.01" id="form-amount" class="input-full" placeholder="500.00" required>
+          </div>
+          <div class="form-group">
+            <label>Discount ($)</label>
+            <input type="number" step="0.01" id="form-discount" class="input-full" value="0.00">
+          </div>
+          <div class="form-group">
+            <label>Transaction Date</label>
+            <input type="date" id="form-date" class="input-full" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="modal-new-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> Submit Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
